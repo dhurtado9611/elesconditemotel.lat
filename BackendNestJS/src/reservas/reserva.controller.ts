@@ -43,7 +43,10 @@ export class ReservaController {
     }
   }
 
+  // Borrar una venta es exclusivo del admin: un invitado no puede eliminar reservas.
   @Delete(':id')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
   async remove(@Param('id') id: number): Promise<void> {
     return this.reservaService.remove(id);
   }

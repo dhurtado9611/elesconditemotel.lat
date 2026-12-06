@@ -3,7 +3,16 @@ import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import { FaTimes } from 'react-icons/fa';
 import FormularioTurno from './FormularioTurno';
-import { getFechaLocal } from '../utils/fecha';
+import { buscarTurnoAbierto, finEsperadoTurno, totalVentasTurno } from '../utils/turno';
+
+interface CuadreLogin {
+  id: number;
+  colaborador: string;
+  fecha: string;
+  turno: string;
+  basecaja: number;
+  turnoCerrado: string | null;
+}
 
 const LoginModal = ({ onClose }: { onClose: () => void }) => {
   const [username, setUsername] = useState('');
@@ -28,7 +37,6 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
 
       if (rol === 'invitado') {
         const token = access_token;
-        const fechaHoy = getFechaLocal();
 
         try {
           const cuadreResponse = await api.get('/cuadre', {
@@ -37,13 +45,13 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
 
           // Turno de otro colaborador que quedó abierto (ej. cerró el navegador sin dar cierre)
           // y ya superó la duración normal de un turno (7 horas).
+          // Duración real por turno: 7 h mañana/tarde, 10 h noche (antes se
+          // asumían 7 h y el turno de noche "vencía" a las 4 am).
           const ahora = new Date();
           const turnoVencidoAjeno = cuadreResponse.data.find((item: any) => {
             if (item.turnoCerrado || item.colaborador === nombreUsuario) return false;
-            const inicio = new Date(`${item.fecha}T${item.turno}:00`);
-            if (isNaN(inicio.getTime())) return false;
-            const finEsperado = new Date(inicio.getTime() + 7 * 60 * 60 * 1000);
-            return ahora > finEsperado;
+            const finEsperado = finEsperadoTurno(item);
+            return finEsperado !== null && ahora > finEsperado;
           });
 
           if (turnoVencidoAjeno) {
@@ -55,9 +63,7 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
                 const resReservas = await api.get('/reservas', {
                   headers: { Authorization: `Bearer ${token}` }
                 });
-                const totalVentas = resReservas.data
-                  .filter((r: any) => r.colaborador === turnoVencidoAjeno.colaborador && r.fecha === turnoVencidoAjeno.fecha)
-                  .reduce((sum: number, r: any) => sum + r.valor, 0);
+                const totalVentas = totalVentasTurno(resReservas.data, turnoVencidoAjeno);
                 const horaCierre = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false });
 
                 await api.patch(`/cuadre/${turnoVencidoAjeno.id}`, {
@@ -75,12 +81,7 @@ const LoginModal = ({ onClose }: { onClose: () => void }) => {
             }
           }
 
-          const turnoAbierto = cuadreResponse.data.find(
-            (item: any) =>
-              item.colaborador === nombreUsuario &&
-              item.turnoCerrado === null &&
-              item.fecha === fechaHoy
-          );
+          const turnoAbierto = buscarTurnoAbierto<CuadreLogin>(cuadreResponse.data, nombreUsuario);
 
           if (turnoAbierto) {
             localStorage.setItem(

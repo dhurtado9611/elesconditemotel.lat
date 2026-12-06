@@ -17,6 +17,14 @@ import {
 
     // Pública a propósito: es el formulario de reserva que llena el huésped
     // sin sesión iniciada.
+    // Pública: el formulario de reserva web consulta qué habitaciones quedan
+    // libres en una fecha. Solo devuelve números de habitación, sin datos de clientes.
+    // Debe declararse antes de ':cliente_id' para que no la capture esa ruta.
+    @Get('disponibles')
+    disponibles(@Query('fecha') fecha: string) {
+      return this.reservasService.findHabitacionesDisponibles(fecha);
+    }
+
     @Post()
     create(@Body() createReservaDto: CreateReservaClienteDto) {
       return this.reservasService.create(createReservaDto);

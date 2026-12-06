@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { reservaEnTurno } from '../../utils/turno';
 
 interface Reserva {
   id: number;
@@ -37,9 +38,9 @@ const TableCrearReservas = ({ reservas }: Props) => {
       filtroInfo = { colaborador, fecha, turno };
 
       if (colaborador && fecha) {
-        reservasFiltradas = reservas.filter(
-          (reserva) => reserva.fecha === fecha && reserva.colaborador === colaborador
-        );
+        // Reservas del turno desde su inicio, aunque crucen la medianoche.
+        const cuadreTurno = { colaborador, fecha, turno, turnoCerrado: null };
+        reservasFiltradas = reservas.filter((reserva) => reservaEnTurno(reserva, cuadreTurno));
       }
     } catch (error) {
       console.error('Error al leer datos del turno:', error);

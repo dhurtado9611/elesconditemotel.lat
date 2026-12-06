@@ -1,5 +1,7 @@
 import { Controller, Get, Put, Post, Param, Body, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { PreciosInventarioService } from './precios-inventario.service';
 import { UpdatePrecioInventarioDto } from './dto/update-precio-inventario.dto';
 import { CreatePrecioInventarioDto } from './dto/create-precio-inventario.dto';
@@ -15,13 +17,15 @@ export class PreciosInventarioController {
     return this.preciosService.findAll();
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Post()
   create(@Body() dto: CreatePrecioInventarioDto) {
     return this.preciosService.create(dto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Put(':id')
   async update(@Param('id') id: number, @Body() dto: UpdatePrecioInventarioDto) {
     return this.preciosService.update(id, dto);
