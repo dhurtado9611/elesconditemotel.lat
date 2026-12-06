@@ -9,6 +9,7 @@ import { User } from './auth/user.entity';
 import { Cuadre } from './cuadrecaja/cuadre.entity';
 import { Inventario } from './inventario/inventario.entity';
 import { PreciosInventario } from './preciosInventario/precios-inventario.entity';
+import { ReservasCliente } from './cliente/reservas_cliente.entity';
 
 import { AuthModule } from './auth/auth.module';
 import { CuadreModule } from './cuadrecaja/cuadre.module';
@@ -28,7 +29,7 @@ import { ReservasModule } from './reservas/reservas.module';
     TypeOrmModule.forRoot({
       type: 'mysql',
       url: process.env.MYSQL_URL,
-      entities: [Reserva, User, Cuadre, Inventario, PreciosInventario],
+      entities: [Reserva, User, Cuadre, Inventario, PreciosInventario, ReservasCliente],
       // Nunca sincronizar el esquema automáticamente en producción: podría
       // alterar/borrar columnas por drift entre las entidades y la BD real.
       synchronize: process.env.NODE_ENV !== 'production',

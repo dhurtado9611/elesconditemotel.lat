@@ -12,6 +12,7 @@ import {
   FaStickyNote,
   FaSignOutAlt
 } from 'react-icons/fa';
+import { buscarTurnoAbierto, totalVentasTurno } from '../utils/turno';
 import { getFechaLocal } from '../utils/fecha';
 
 // --- INTERFACES DE DATOS ---
@@ -78,10 +79,8 @@ const ActividadAdmin = () => {
       // 1. Buscamos SI EXISTE ALGÚN TURNO ABIERTO (De cualquier persona)
       const resCuadre = await api.get('/cuadre', { signal });
 
-      // Filtramos: Fecha de hoy Y que NO tenga fecha de cierre
-      const cuadreActivo = resCuadre.data.find((c: Cuadre) =>
-        c.fecha === hoy && !c.turnoCerrado
-      );
+      // Turno abierto más reciente, aunque haya empezado ayer (turno de noche)
+      const cuadreActivo = buscarTurnoAbierto<Cuadre>(resCuadre.data);
 
       let usuarioDelTurno = '';
 
@@ -106,11 +105,11 @@ const ActividadAdmin = () => {
       const resReservas = await api.get('/reservas', { signal });
 
       // Solo sumamos las ventas del usuario que tiene la caja abierta
-      const misReservasHoy = resReservas.data.filter((r: Reserva) =>
-        r.colaborador === usuarioDelTurno && r.fecha === hoy
-      );
-
-      const total = misReservasHoy.reduce((sum: number, r: Reserva) => sum + r.valor, 0);
+      const total = cuadreActivo
+        ? totalVentasTurno<Reserva>(resReservas.data, cuadreActivo)
+        : resReservas.data
+            .filter((r: Reserva) => r.colaborador === usuarioDelTurno && r.fecha === hoy)
+            .reduce((sum: number, r: Reserva) => sum + r.valor, 0);
       setTotalVentas(total);
 
     } catch (error) {

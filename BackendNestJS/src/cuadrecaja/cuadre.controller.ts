@@ -48,6 +48,8 @@ export class CuadreController {
   }
 
   @Delete(':id')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
   async remove(@Param('id') id: number): Promise<void> {
     return this.cuadreService.remove(id);
   }

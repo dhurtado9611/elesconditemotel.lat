@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { TrendingUp, Clock3, BedDouble, Trophy, DoorOpen, Wallet } from 'lucide-react';
 import { getFechaLocal } from '../utils/fecha';
+import { buscarTurnoAbierto, totalVentasTurno } from '../utils/turno';
 
 interface Reserva {
   id: number;
@@ -224,22 +225,18 @@ const TablaReservas = () => {
     [reservasDelMes]
   );
 
-  const hoy = getFechaLocal();
-
   // El turno activo no persiste sus ventas en la BD (totalActual nunca se
   // escribe durante el turno), así que se calculan en vivo igual que en
   // ActividadAdmin.tsx: sumando las reservas del colaborador con caja abierta.
   const cuadreActivo = useMemo(
-    () => cuadres.find((c) => c.fecha === hoy && !c.turnoCerrado),
-    [cuadres, hoy]
+    () => buscarTurnoAbierto(cuadres),
+    [cuadres]
   );
 
   const totalTurnoActivo = useMemo(() => {
     if (!cuadreActivo) return 0;
-    return reservas
-      .filter((r) => r.colaborador === cuadreActivo.colaborador && r.fecha === hoy)
-      .reduce((acc, r) => acc + (Number(r.valor) || 0), 0);
-  }, [reservas, cuadreActivo, hoy]);
+    return totalVentasTurno(reservas, cuadreActivo);
+  }, [reservas, cuadreActivo]);
 
   return (
     <div className="space-y-6">

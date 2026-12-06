@@ -40,7 +40,8 @@ export class InventarioController {
   }
 
   // ✅ CORRECCIÓN: Eliminé ": Promise<Inventario>" para evitar el error de tipos con null
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Put(':id')
   async update(@Param('id') id: number, @Body() inventario: UpdateInventarioDto) {
     return this.inventarioService.update(id, inventario);
@@ -59,7 +60,8 @@ export class InventarioController {
     }
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Delete(':id')
   async remove(@Param('id') id: number): Promise<void> {
     return this.inventarioService.remove(id);

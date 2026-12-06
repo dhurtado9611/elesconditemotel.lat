@@ -13,6 +13,7 @@ import {
   FaStickyNote,
   FaSignOutAlt
 } from 'react-icons/fa';
+import { buscarTurnoAbierto, totalVentasTurno } from '../utils/turno';
 import { getFechaLocal } from '../utils/fecha';
 
 // --- INTERFACES ---
@@ -94,11 +95,7 @@ const Historial = () => {
       setFecha(hoy);
 
       const resCuadre = await api.get('/cuadre', { signal });
-      const cuadreActivo = resCuadre.data.find((c: Cuadre) =>
-        c.colaborador === nombreUsuario &&
-        c.fecha === hoy &&
-        !c.turnoCerrado
-      );
+      const cuadreActivo = buscarTurnoAbierto<Cuadre>(resCuadre.data, nombreUsuario);
 
       if (cuadreActivo) {
         setBaseCaja(cuadreActivo.basecaja || 0);
@@ -108,9 +105,7 @@ const Historial = () => {
 
       const resReservas = await api.get('/reservas', { signal });
 
-      const misReservasHoy = resReservas.data.filter((r: Reserva) => r.colaborador === nombreUsuario && r.fecha === hoy);
-
-      const total = misReservasHoy.reduce((sum: number, r: Reserva) => sum + r.valor, 0);
+      const total = cuadreActivo ? totalVentasTurno<Reserva>(resReservas.data, cuadreActivo) : 0;
       setTotalVentas(total);
 
     } catch (error) {
