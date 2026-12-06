@@ -33,6 +33,14 @@ interface Props {
   esAdmin?: boolean;
 }
 
+// Descuento fijo por bono. Se resta del valor de la habitación al guardar y
+// queda registrado en Observaciones para que no se aplique dos veces al editar.
+const VALOR_BONO = 5000;
+const MARCA_BONO = `[Bono -$${VALOR_BONO.toLocaleString('es-CO')}]`;
+
+const limpiarValor = (valor: unknown) => Number(String(valor ?? '').replace(/[^0-9.]/g, ''));
+const formatoPesos = (valor: number) => `$${valor.toLocaleString('es-CO')}`;
+
 interface UsuarioInvitado {
   id: number;
   username: string;
@@ -61,6 +69,13 @@ const ReservasForm = ({
     .map((r) => r.habitacion);
 
   const [usuariosInvitados, setUsuariosInvitados] = useState<UsuarioInvitado[]>([]);
+  const [aplicarBono, setAplicarBono] = useState(false);
+
+  // Al editar una reserva que ya tiene el bono, su valor guardado ya viene descontado.
+  const bonoYaAplicado = editingId !== null && (formData.observaciones || '').includes(MARCA_BONO);
+  const valorBase = limpiarValor(formData.valor);
+  const descuentoBono = aplicarBono && !bonoYaAplicado ? VALOR_BONO : 0;
+  const valorFinal = valorBase - descuentoBono;
 
   // Solo el admin puede reasignar el colaborador de una reserva; se listan los
   // usuarios con rol "invitado" para elegir a quién se le atribuye.
@@ -126,6 +141,10 @@ const ReservasForm = ({
         alert('Selecciona el banco/app y escribe la referencia de la transferencia.');
         return;
       }
+      if (descuentoBono > 0 && valorFinal <= 0) {
+        alert(`El valor debe ser mayor a ${formatoPesos(VALOR_BONO)} para aplicar el bono.`);
+        return;
+      }
       const fechaActual = getFechaLocal();
       const datosTurno = JSON.parse(localStorage.getItem('datosTurno') || '{}');
       const adminUsername = localStorage.getItem('username') || 'admin';
@@ -136,7 +155,12 @@ const ReservasForm = ({
         ...formDataSinId,
         habitacion: Number(formData.habitacion),
         // El input de Valor acepta formato "$50,000.00" (ver pattern del input); se limpia antes de convertir.
-        valor: Number(String(formData.valor).replace(/[^0-9.]/g, '')),
+        // Si se marcó el bono, se resta VALOR_BONO después de llenar el registro.
+        valor: valorFinal,
+        observaciones:
+          descuentoBono > 0
+            ? [MARCA_BONO, formData.observaciones].filter(Boolean).join(' ')
+            : formData.observaciones,
         fecha: fechaActual,
         // Si ya venía un colaborador (reserva existente, o seleccionado en el
         // combo de admin) se respeta; si no, se usa el colaborador del turno
@@ -151,6 +175,7 @@ const ReservasForm = ({
       fetchReservas();
       setFormData({});
       setEditingId(null);
+      setAplicarBono(false);
     } catch (error) {
       console.error('Error saving reserva:', error);
     }
@@ -165,6 +190,7 @@ const ReservasForm = ({
       if (reserva) {
         setFormData(reserva);
         setEditingId(reserva.id);
+        setAplicarBono((reserva.observaciones || '').includes(MARCA_BONO));
       }
     }
   };
@@ -357,6 +383,34 @@ const ReservasForm = ({
             </div>
           </>
         )}
+
+        <div className="col-12">
+          <div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2 p-3 rounded-3 bg-white/10 border border-white/20">
+            <div className="form-check form-switch m-0">
+              <input
+                className="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="aplicarBono"
+                checked={aplicarBono}
+                disabled={bonoYaAplicado}
+                onChange={(e) => setAplicarBono(e.target.checked)}
+              />
+              <label className="form-check-label text-white fw-semibold" htmlFor="aplicarBono">
+                Descuento por bono (-{formatoPesos(VALOR_BONO)})
+                {bonoYaAplicado && <span className="ms-2 fw-normal opacity-75">ya aplicado</span>}
+              </label>
+            </div>
+            {descuentoBono > 0 && valorBase > 0 && (
+              <span className="ms-sm-auto text-white">
+                {formatoPesos(valorBase)} - {formatoPesos(VALOR_BONO)} ={' '}
+                <strong className={valorFinal > 0 ? 'text-success' : 'text-danger'}>
+                  Total: {formatoPesos(valorFinal)}
+                </strong>
+              </span>
+            )}
+          </div>
+        </div>
 
         <div className="col-12">
           <label className="form-label text-white fw-semibold">Observaciones</label>
